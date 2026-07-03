@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>油漆业务管理系统</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei",Arial,sans-serif;background:#f4f6f8;color:#1f2328}header{background:#1f6feb;color:white;padding:16px;text-align:center;font-size:22px;font-weight:800}.tabs{display:flex;position:sticky;top:0;z-index:10;background:white;border-bottom:1px solid #ddd}.tabs button{flex:1;border:0;background:white;padding:13px 4px;font-size:15px}.tabs button.active{background:#eaf2ff;color:#1f6feb;font-weight:800}.page{display:none;padding:14px;max-width:1000px;margin:auto}.page.active{display:block}.card{background:white;border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.08)}h2,h3{margin:6px 0 12px}label{display:block;font-weight:800;margin-top:10px}input,select,textarea{width:100%;padding:12px;margin-top:5px;border:1px solid #cfd7df;border-radius:10px;font-size:16px;background:white}textarea{min-height:70px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.plate{display:grid;grid-template-columns:72px 72px 1fr;gap:8px}.body-map{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:stretch}.part{border:1px solid #cfd7df;background:#f8fafc;border-radius:12px;min-height:58px;padding:8px;font-size:15px;font-weight:800}.part small{display:block;font-weight:700;margin-top:4px;color:#64748b}.part.on{background:#fff2df;border-color:#ff9f1c;color:#9a4a00}.part.free{background:#e8fff2;border-color:#20b26b;color:#0b6b3a}.wide{grid-column:1/4}.spacer{visibility:hidden}.money{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.money div,.statbox div{background:#eef5ff;border-radius:12px;padding:12px;text-align:center}.money b,.statbox b{display:block;font-size:22px;margin-top:3px}.btn{width:100%;border:0;border-radius:12px;padding:14px;margin-top:12px;background:#1f6feb;color:white;font-size:18px;font-weight:800}.btn.gray{background:#64748b}.btn.red{background:#d93025}.btn.green{background:#188038}.btn.orange{background:#f97316}.small{border:0;border-radius:8px;padding:7px 10px;margin:2px;color:white;background:#1f6feb}.small.red{background:#d93025}.small.gray{background:#64748b}.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.quick button{border:1px solid #d0d7de;background:#f6f8fa;border-radius:999px;padding:8px 12px;font-weight:700}.table{overflow:auto}table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{border:1px solid #d0d7de;padding:7px;text-align:center;white-space:nowrap}.statbox{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:99;align-items:center;justify-content:center;padding:18px}.modal.show{display:flex}.panel{width:min(420px,100%);background:white;border-radius:18px;padding:16px}.faces{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.faces button{border:0;border-radius:12px;background:#eef5ff;padding:14px;font-size:17px;font-weight:800}.faces button.free{background:#e8fff2}.faces button.none{background:#f1f5f9}.notice{font-size:13px;color:#64748b;line-height:1.6}.danger-text{color:#d93025;font-weight:800}@media(min-width:760px){.body-map{grid-template-columns:repeat(5,1fr)}.wide{grid-column:auto}.money,.statbox{grid-template-columns:repeat(4,1fr)}.page{padding:18px}.spacer{display:block}}
+</style>
+</head>
+<body>
+<header>🚗 油漆业务管理系统</header>
+<nav class="tabs">
+  <button class="active" onclick="showPage('home',this)">录单</button>
+  <button onclick="showPage('records',this)">记录</button>
+  <button onclick="showPage('stats',this)">统计</button>
+  <button onclick="showPage('settings',this)">设置</button>
+</nav>
+
+<section id="home" class="page active">
+  <div class="card">
+    <h2>新建工单</h2>
+    <div class="grid2">
+      <div><label>日期</label><input id="date" type="date"></div>
+      <div><label>业务来源</label><select id="source" onchange="updatePrice()"></select></div>
+    </div>
+    <label>车牌</label>
+    <div class="plate"><select id="province"></select><select id="letter"></select><input id="plateTail" placeholder="后5/6位" oninput="plateInput()"></div>
+    <div id="vehicleHint" class="quick"></div>
+    <div class="grid2">
+      <div><label>品牌/车型</label><input id="model" list="modelList" placeholder="如 大众朗逸"><datalist id="modelList"></datalist></div>
+      <div><label>单价</label><input id="price" type="number" oninput="calculate()"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>车身部位</h3>
+    <p class="notice">点部位选择：不做 / 赠送0 / 0.5～3面。赠送会记录但不计费。</p>
+    <div id="bodyMap" class="body-map"></div>
+  </div>
+
+  <div class="card">
+    <h3>金额</h3>
+    <div class="grid2">
+      <div><label>钣金</label><input id="metalMoney" type="number" value="0" oninput="calculate()"></div>
+      <div><label>打底</label><input id="baseMoney" type="number" value="0" oninput="calculate()"></div>
+    </div>
+    <label>现金/其他</label><input id="cashMoney" type="number" value="0" oninput="calculate()">
+    <label>备注</label><textarea id="note" placeholder="可不填"></textarea>
+    <div class="money">
+      <div>计费面数<b id="totalFaces">0</b></div>
+      <div>油漆金额<b id="paintMoney">0</b></div>
+      <div>合计金额<b id="totalMoney">0</b></div>
+      <div>已选项目<b id="selectedCount">0</b></div>
+    </div>
+    <p id="partsText" class="notice">已选项目：无</p>
+    <button class="btn" onclick="saveRecord()">保存记录</button>
+    <button class="btn gray" onclick="clearForm()">清空录入</button>
+  </div>
+
+  <div class="card">
+    <h3>今日概览</h3>
+    <div class="statbox">
+      <div>今日单数<b id="todayCount">0</b></div>
+      <div>今日面数<b id="todayFaces">0</b></div>
+      <div>今日油漆<b id="todayPaint">0</b></div>
+      <div>今日合计<b id="todayTotal">0</b></div>
+    </div>
+  </div>
+</section>
+
+<section id="records" class="page">
+  <div class="card">
+    <h2>历史记录</h2>
+    <input id="searchText" placeholder="搜索车牌、车型、来源、项目" oninput="renderRecords()">
+    <button class="btn orange" onclick="exportCSV()">导出CSV表格</button>
+  </div>
+  <div class="table"><table><thead><tr><th>日期</th><th>来源</th><th>车牌</th><th>车型</th><th>项目</th><th>面数</th><th>单价</th><th>油漆</th><th>钣金</th><th>打底</th><th>现金</th><th>合计</th><th>操作</th></tr></thead><tbody id="recordBody"></tbody></table></div>
+</section>
+
+<section id="stats" class="page">
+  <div class="card"><h2>统计中心</h2><label>选择月份</label><input id="statMonth" type="month" onchange="renderStats()"></div>
+  <div class="card statbox"><div>本月单数<b id="statCount">0</b></div><div>本月面数<b id="statFaces">0</b></div><div>油漆金额<b id="statPaint">0</b></div><div>合计金额<b id="statTotal">0</b></div></div>
+  <div class="card"><h3>按业务来源</h3><div class="table"><table><thead><tr><th>来源</th><th>单数</th><th>面数</th><th>油漆金额</th><th>合计金额</th></tr></thead><tbody id="sourceStats"></tbody></table></div></div>
+</section>
+
+<section id="settings" class="page">
+  <div class="card"><h2>设置</h2><p class="notice">所有数据先保存在当前浏览器。换设备前请点“导出完整备份”，新设备打开后点“恢复备份”。</p></div>
+  <div class="card">
+    <h3>💾 数据存档</h3>
+    <button class="btn green" onclick="exportBackup()">导出完整备份 JSON</button>
+    <input id="backupFile" type="file" accept=".json,application/json" style="display:none" onchange="importBackup(event)">
+    <button class="btn orange" onclick="document.getElementById('backupFile').click()">恢复备份 JSON</button>
+    <button class="btn gray" onclick="exportCSV()">导出CSV表格</button>
+    <p class="notice">建议每天下班或每周导出一次，发到微信/存到iCloud。恢复备份会覆盖当前网页里的数据。</p>
+  </div>
+  <div class="card"><h3>业务来源与单价</h3><div id="sourceSetting"></div><label>新增来源</label><input id="newSourceName" placeholder="例如：国合"><label>单价</label><input id="newSourcePrice" type="number" placeholder="例如：160"><button class="btn" onclick="addSource()">新增来源</button></div>
+  <div class="card"><h3>常用车型</h3><input id="newModel" placeholder="例如：大众朗逸"><button class="btn" onclick="addModel()">新增车型</button><p id="modelText" class="notice"></p></div>
+  <div class="card"><h3>油漆项目</h3><input id="newPart" placeholder="例如：左前杠"><button class="btn" onclick="addPart()">新增项目</button><p id="partText" class="notice"></p></div>
+  <div class="card"><button class="btn red" onclick="clearAllData()">清空本机全部数据</button><p class="notice danger-text">清空前请先导出备份。</p></div>
+</section>
+
+<div id="faceModal" class="modal" onclick="if(event.target.id==='faceModal')closeModal()">
+  <div class="panel"><h3 id="modalTitle">选择面数</h3><div class="faces" id="faceOptions"></div><button class="btn gray" onclick="closeModal()">取消</button></div>
+</div>
+
+<script>
+const STORE_KEY="paintSystemArchiveV1";
+const defaultData={version:1,sources:[{name:"国合",price:160},{name:"保险",price:180},{name:"熟人",price:150},{name:"其他",price:160}],models:["大众","丰田","本田","日产","别克","雪佛兰","福特","现代","起亚","奔驰","宝马","奥迪","雷克萨斯","凯迪拉克","沃尔沃","捷豹","路虎","比亚迪","吉利","长安","长城","哈弗","奇瑞","五菱","宝骏","荣威","名爵","传祺","红旗","领克","坦克","魏牌","欧拉","深蓝","启源","理想","蔚来","小鹏","问界","零跑","哪吒","极氪","腾势","岚图","埃安","极狐","智己","阿维塔","小米","特斯拉","smart","马自达","斯巴鲁","三菱","铃木","标致","雪铁龙","Jeep","MINI","保时捷","林肯","朗逸","速腾","帕萨特","迈腾","途观","宝来","卡罗拉","凯美瑞","雅阁","思域","轩逸","秦","汉","唐","宋","元","Model 3","Model Y"],parts:["机盖","前杠","左前叶","右前叶","左前门","右前门","左后门","右后门","左后叶","右后叶","后备箱","后杠","左裙边","右裙边","左倒镜","右倒镜","车顶"],records:[],vehicles:{}};
+let data=loadData();let selectedParts={};let currentPart=null;let editingId=null;
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function migrate(d){d=d||{};return{...clone(defaultData),...d,sources:Array.isArray(d.sources)?d.sources:clone(defaultData.sources),models:Array.isArray(d.models)?d.models:clone(defaultData.models),parts:Array.isArray(d.parts)?d.parts:clone(defaultData.parts),records:Array.isArray(d.records)?d.records:[],vehicles:d.vehicles||{}}}
+function loadData(){try{return migrate(JSON.parse(localStorage.getItem(STORE_KEY)||"null"))}catch(e){return clone(defaultData)}}
+function saveData(){data.version=1;localStorage.setItem(STORE_KEY,JSON.stringify(data))}
+function showPage(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderAll()}
+function init(){document.getElementById('date').valueAsDate=new Date();document.getElementById('statMonth').value=new Date().toISOString().slice(0,7);renderProvince();renderLetter();renderAll()}
+function renderProvince(){const ps="湘粤鄂赣桂川渝贵云皖浙苏沪京津冀豫鲁晋陕甘闽琼辽吉黑蒙新藏青宁".split('');province.innerHTML=ps.map(p=>`<option>${p}</option>`).join('');province.value='湘'}
+function renderLetter(){letter.innerHTML="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split('').map(l=>`<option>${l}</option>`).join('');letter.value='A'}
+function renderAll(){renderSources();renderModels();renderBodyMap();renderRecords();renderStats();renderSettings();calculate();renderToday()}
+function renderSources(){let old=source.value;source.innerHTML=data.sources.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');if(old&&data.sources.some(s=>s.name===old))source.value=old;updatePrice()}
+function updatePrice(){let s=data.sources.find(x=>x.name===source.value);price.value=s?s.price:0;calculate()}
+function renderModels(){modelList.innerHTML=data.models.map(m=>`<option value="${esc(m)}">`).join('')}
+function renderBodyMap(){bodyMap.innerHTML='';data.parts.forEach(part=>{const face=selectedParts[part];let cls='part',txt='未选';if(face!==undefined){cls+=' '+(face===0?'free':'on');txt=face===0?'赠送':face+' 面'}bodyMap.innerHTML+=`<button class="${cls}" onclick="openFace('${js(part)}')">${esc(part)}<small>${txt}</small></button>`})}
+function openFace(part){currentPart=part;modalTitle.innerText=part+'：选择面数';const opts=[['','不做','none'],[0,'赠送 0','free'],[0.5,'0.5',''],[1,'1',''],[1.5,'1.5',''],[2,'2',''],[2.5,'2.5',''],[3,'3','']];faceOptions.innerHTML=opts.map(o=>`<button class="${o[2]}" onclick="setFace('${js(part)}','${o[0]}')">${o[1]}</button>`).join('');faceModal.classList.add('show')}
+function setFace(part,val){if(val==='')delete selectedParts[part];else selectedParts[part]=Number(val);closeModal();renderBodyMap();calculate()}
+function closeModal(){faceModal.classList.remove('show')}
+function calculate(){let total=0,items=[];Object.keys(selectedParts).forEach(p=>{let f=selectedParts[p];total+=Number(f);items.push(f===0?`${p}(赠送)`:`${p}(${f})`)});let paint=total*Number(price.value||0);let sum=paint+Number(metalMoney.value||0)+Number(baseMoney.value||0)+Number(cashMoney.value||0);totalFaces.innerText=fmt(total);paintMoney.innerText=fmt(paint);totalMoney.innerText=fmt(sum);selectedCount.innerText=items.length;partsText.innerText='已选项目：'+(items.length?items.join('、'):'无')}
+function getPlate(){return province.value+letter.value+plateTail.value.trim().toUpperCase()}
+function plateInput(){plateTail.value=plateTail.value.toUpperCase();let p=getPlate();vehicleHint.innerHTML='';if(data.vehicles[p])vehicleHint.innerHTML=`<button onclick="fillVehicle('${js(p)}')">历史车辆：${esc(p)} ${esc(data.vehicles[p])}</button>`}
+function fillVehicle(p){model.value=data.vehicles[p]||''}
+function saveRecord(){calculate();let tail=plateTail.value.trim();if(!tail){alert('请填写车牌后几位');return}let keys=Object.keys(selectedParts);if(!keys.length){alert('请选择至少一个项目');return}let plate=getPlate(),items=keys.map(p=>({part:p,face:selectedParts[p],text:selectedParts[p]===0?`${p}(赠送)`:`${p}(${selectedParts[p]})`}));let r={id:editingId||Date.now(),date:date.value,source:source.value,plate,model:model.value.trim(),parts:items.map(x=>x.text).join('、'),partItems:items,totalFaces:Number(totalFaces.innerText),price:Number(price.value||0),paintMoney:Number(paintMoney.innerText),metalMoney:Number(metalMoney.value||0),baseMoney:Number(baseMoney.value||0),cashMoney:Number(cashMoney.value||0),totalMoney:Number(totalMoney.innerText),note:note.value.trim()};if(editingId){data.records=data.records.map(x=>x.id===editingId?r:x);editingId=null}else data.records.push(r);if(r.model){data.vehicles[plate]=r.model;if(!data.models.includes(r.model))data.models.push(r.model)}saveData();clearForm();renderAll();alert('保存成功')}
+function clearForm(){plateTail.value='';model.value='';metalMoney.value=0;baseMoney.value=0;cashMoney.value=0;note.value='';selectedParts={};editingId=null;renderBodyMap();calculate();vehicleHint.innerHTML=''}
+function renderToday(){let today=new Date().toISOString().slice(0,10),list=data.records.filter(r=>r.date===today);todayCount.innerText=list.length;todayFaces.innerText=fmt(list.reduce((s,r)=>s+Number(r.totalFaces||0),0));todayPaint.innerText=fmt(list.reduce((s,r)=>s+Number(r.paintMoney||0),0));todayTotal.innerText=fmt(list.reduce((s,r)=>s+Number(r.totalMoney||0),0))}
+function renderRecords(){if(!recordBody)return;let kw=(searchText&&searchText.value)||'';recordBody.innerHTML='';data.records.filter(r=>JSON.stringify(r).includes(kw)).slice().reverse().forEach(r=>{recordBody.innerHTML+=`<tr><td>${esc(r.date)}</td><td>${esc(r.source)}</td><td>${esc(r.plate)}</td><td>${esc(r.model||'')}</td><td>${esc(r.parts)}</td><td>${fmt(r.totalFaces)}</td><td>${fmt(r.price)}</td><td>${fmt(r.paintMoney)}</td><td>${fmt(r.metalMoney)}</td><td>${fmt(r.baseMoney)}</td><td>${fmt(r.cashMoney)}</td><td>${fmt(r.totalMoney)}</td><td><button class="small" onclick="editRecord(${r.id})">修改</button><button class="small gray" onclick="copyRecord(${r.id})">复制</button><button class="small red" onclick="deleteRecord(${r.id})">删除</button></td></tr>`})}
+function editRecord(id){let r=data.records.find(x=>x.id===id);if(!r)return;fillRecordToForm(r);editingId=id;document.querySelector('.tabs button').click()}
+function copyRecord(id){let r=data.records.find(x=>x.id===id);if(!r)return;fillRecordToForm(r);editingId=null;date.valueAsDate=new Date();document.querySelector('.tabs button').click()}
+function fillRecordToForm(r){date.value=r.date||new Date().toISOString().slice(0,10);source.value=r.source;updatePrice();province.value=r.plate?.[0]||'湘';letter.value=r.plate?.[1]||'A';plateTail.value=(r.plate||'').slice(2);model.value=r.model||'';metalMoney.value=r.metalMoney||0;baseMoney.value=r.baseMoney||0;cashMoney.value=r.cashMoney||0;note.value=r.note||'';selectedParts={};(r.partItems||parseParts(r.parts)).forEach(x=>selectedParts[x.part]=Number(x.face));renderBodyMap();calculate()}
+function parseParts(str){if(!str)return[];return str.split('、').map(t=>{let part=t.split('(')[0],face=t.includes('赠送')?0:Number((t.match(/\((.*?)\)/)||[])[1]||0);return{part,face}})}
+function deleteRecord(id){if(!confirm('确定删除这条记录吗？'))return;data.records=data.records.filter(r=>r.id!==id);saveData();renderAll()}
+function renderStats(){let m=statMonth.value;if(!m)return;let list=data.records.filter(r=>r.date&&r.date.slice(0,7)===m);statCount.innerText=list.length;statFaces.innerText=fmt(list.reduce((s,r)=>s+Number(r.totalFaces||0),0));statPaint.innerText=fmt(list.reduce((s,r)=>s+Number(r.paintMoney||0),0));statTotal.innerText=fmt(list.reduce((s,r)=>s+Number(r.totalMoney||0),0));let map={};list.forEach(r=>{map[r.source]??={c:0,f:0,p:0,t:0};map[r.source].c++;map[r.source].f+=Number(r.totalFaces||0);map[r.source].p+=Number(r.paintMoney||0);map[r.source].t+=Number(r.totalMoney||0)});sourceStats.innerHTML=Object.keys(map).map(k=>`<tr><td>${esc(k)}</td><td>${map[k].c}</td><td>${fmt(map[k].f)}</td><td>${fmt(map[k].p)}</td><td>${fmt(map[k].t)}</td></tr>`).join('')}
+function renderSettings(){sourceSetting.innerHTML=data.sources.map((s,i)=>`<div class="grid2" style="grid-template-columns:1fr 1fr 70px;margin-bottom:8px"><input value="${esc(s.name)}" onchange="data.sources[${i}].name=this.value;saveData();renderAll()"><input type="number" value="${s.price}" onchange="data.sources[${i}].price=Number(this.value);saveData();renderAll()"><button class="small red" onclick="deleteSource(${i})">删</button></div>`).join('');modelText.innerText=data.models.join('、');partText.innerText=data.parts.join('、')}
+function addSource(){let n=newSourceName.value.trim(),p=Number(newSourcePrice.value);if(!n||!p){alert('请填写来源和单价');return}data.sources.push({name:n,price:p});newSourceName.value='';newSourcePrice.value='';saveData();renderAll()}
+function deleteSource(i){if(confirm('确定删除这个来源吗？')){data.sources.splice(i,1);saveData();renderAll()}}
+function addModel(){let v=newModel.value.trim();if(v&&!data.models.includes(v)){data.models.push(v);saveData()}newModel.value='';renderAll()}
+function addPart(){let v=newPart.value.trim();if(v&&!data.parts.includes(v)){data.parts.push(v);saveData()}newPart.value='';renderAll()}
+function exportBackup(){saveData();let name='油漆业务备份_'+new Date().toISOString().slice(0,10)+'.json';download(JSON.stringify(data,null,2),name,'application/json')}
+function importBackup(e){let file=e.target.files[0];if(!file)return;let reader=new FileReader();reader.onload=()=>{try{let imported=migrate(JSON.parse(reader.result));if(!confirm('恢复备份会覆盖当前数据，确定继续吗？'))return;data=imported;saveData();clearForm();renderAll();alert('恢复成功')}catch(err){alert('备份文件格式不对')}};reader.readAsText(file);e.target.value=''}
+function exportCSV(){let csv='日期,业务来源,车牌,车型,项目,计费面数,单价,油漆金额,钣金金额,打底金额,现金金额,合计金额,备注\n';data.records.forEach(r=>{csv+=[r.date,r.source,r.plate,r.model||'',r.parts,r.totalFaces,r.price,r.paintMoney,r.metalMoney,r.baseMoney,r.cashMoney,r.totalMoney,r.note||''].map(csvCell).join(',')+'\n'});download('\ufeff'+csv,'油漆业务记录.csv','text/csv;charset=utf-8')}
+function clearAllData(){if(confirm('确定清空本机全部数据吗？请先确认已经导出备份。')){localStorage.removeItem(STORE_KEY);data=clone(defaultData);clearForm();renderAll()}}
+function download(text,name,type){let blob=new Blob([text],{type});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
+function esc(s){return String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+function js(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}
+function fmt(n){n=Number(n||0);return Number.isInteger(n)?String(n):String(Math.round(n*100)/100)}
+function csvCell(v){v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+init();
+</script>
+</body>
+</html>
